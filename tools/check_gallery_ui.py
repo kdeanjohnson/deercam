@@ -59,6 +59,12 @@ with sync_playwright() as p:
     page.route('**/*', route)
     page.goto('http://gallery.test/#photos')
     expect(page.locator('#gallery-animal')).to_be_visible()
+    # The Map tab's panels share this page; none may show here, and the filters sit clear of the header.
+    for panel in ('#tl-map', '#tl-panel', '#tlm-top', '#tlm-right'):
+        expect(page.locator(panel)).to_be_hidden()
+    assert page.evaluate("document.querySelector('.g-row').getBoundingClientRect().top >= document.querySelector('#top').getBoundingClientRect().bottom")
+    assert page.evaluate("[...document.querySelectorAll('.g-pill')].every(e => e.offsetHeight >= 44 && e.offsetWidth >= 44)")
+    expect(page.locator('#gallery-reset')).to_be_hidden()
     page.select_option('#gallery-animal', 'w:bobcat')
     expect(page.locator('.tlf-ph')).to_have_count(60)
     page.locator('.tlf-ph img').first.click()
@@ -87,6 +93,14 @@ with sync_playwright() as p:
     page.evaluate('tlFeed()')
     assert page.locator('#tl-feed').evaluate('(e)=>e.scrollTop') == old_top
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+    page.click('#tabs [data-go="map"]')
+    expect(page.locator('#tl-map')).to_be_visible()
+    expect(page.locator('#tlm-top')).to_be_visible()
+    expect(page.locator('#tl-feed')).to_be_hidden()
+    page.click('#tabs [data-go="photos"]')
+    expect(page.locator('#tl-map')).to_be_hidden()
+    assert page.locator('#tl-feed').evaluate('(e)=>e.scrollTop') == old_top
+    errors = [e for e in errors if e != 'L is not defined']  # the map library is a CDN script, stubbed out here
     assert not errors, errors
     browser.close()
 print('Phone Gallery passed: archive filters, paging, favorites in grid/fullscreen, empty results, date and scroll retention.')

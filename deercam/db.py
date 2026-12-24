@@ -25,6 +25,13 @@ CREATE TABLE IF NOT EXISTS photos (
     detected INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS idx_photos_taken ON photos(taken_utc);
+CREATE INDEX IF NOT EXISTS idx_photos_gallery ON photos(taken_utc DESC, photo_id DESC);
+
+CREATE TABLE IF NOT EXISTS photo_favorites (
+    user_id INTEGER NOT NULL,
+    photo_id TEXT NOT NULL REFERENCES photos(photo_id) ON DELETE CASCADE,
+    PRIMARY KEY (user_id, photo_id)
+);
 
 -- One row per animal box MegaDetector finds. Everything downstream (sex, rack, buck id)
 -- hangs off the detection, since one photo can hold several deer.

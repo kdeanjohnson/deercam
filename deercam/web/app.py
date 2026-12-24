@@ -19,7 +19,7 @@ from fastapi.staticfiles import StaticFiles
 from PIL import Image
 from pydantic import BaseModel
 
-from .. import accounts, connections, db, heads, patterns, pipeline, place, ranches, usage, wildlife
+from .. import accounts, connections, db, gallery, heads, patterns, pipeline, place, ranches, usage, wildlife
 from ..analyze import local_time
 from ..config import PUBLIC_URL, settings
 from ..identify import (QUERY_COLS, Galleries, add_notes, after_naming, embed_bucks, identify, merge_bucks, propagate_bursts,
@@ -1798,6 +1798,46 @@ def camera_health(days: int = 30):
         c["photos"].append([t, num(md.get("batteryLevel")), num(md.get("signal")),
                             max(0, round((up - t) / 1000)) if isinstance(up, (int, float)) else None])
     return {"cameras": cams}
+
+
+@app.get("/api/gallery")
+@needs("viewer")
+def gallery_photos(request: Request, camera: str = '', animal: str = 'all', favorites: bool = False,
+                   through: date | None = None, cursor: str | None = None):
+    if animal not in ('all', 'animals', 'buck', 'doe', 'fawn', *('w:' + k for k in wildlife.KINDS)):
+        raise HTTPException(422, 'Unknown animal filter')
+    after = None
+    if cursor:
+        try:
+            after = json.loads(cursor)
+            if not isinstance(after, list) or len(after) != 2 or not all(isinstance(v, str) for v in after):
+                raise ValueError()
+            datetime.fromisoformat(after[0].replace('Z', '+00:00'))
+        except (ValueError, TypeError):
+            raise HTTPException(422, 'Invalid photo cursor')
+    with db.session() as conn:
+        return gallery.page(conn, request.state.user['id'], camera=camera, animal=animal,
+                            favorites=favorites, through=through, cursor=after)
+
+
+class FavoritePhoto(BaseModel):
+    photo_id: str
+    favorite: bool
+
+
+@app.post("/api/gallery/favorite")
+@needs("viewer")
+def favorite_photo(request: Request, body: FavoritePhoto):
+    with db.session() as conn:
+        if not conn.execute('SELECT 1 FROM photos WHERE photo_id=?', (body.photo_id,)).fetchone():
+            raise HTTPException(404, 'Photo not found')
+        if body.favorite:
+            conn.execute('INSERT OR IGNORE INTO photo_favorites(user_id,photo_id) VALUES(?,?)',
+                         (request.state.user['id'], body.photo_id))
+        else:
+            conn.execute('DELETE FROM photo_favorites WHERE user_id=? AND photo_id=?',
+                         (request.state.user['id'], body.photo_id))
+    return {'favorite': body.favorite}
 
 
 @app.get("/api/timeline")

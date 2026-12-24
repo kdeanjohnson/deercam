@@ -2,6 +2,8 @@
 
 Identifies individual bucks on Tactacam Reveal cell cams, and shows when and where each one moves in daylight.
 
+The Gallery searches every saved season, with camera and animal filters, an **On or before** date in the camera's local time, and paged loading. Tap the heart on a thumbnail or full-size photo to keep a personal favorite; favorites follow your login across devices and stay separate for each ranch. Gallery filters and your place are retained when navigating away and back during a visit. The read-only static demo retains its snapshot gallery.
+
 ## What it does
 
 - **Sync**: signs in to Reveal (the same Cognito login as account.revealcellcam.com) and downloads photos from each connected account's cameras, shared with it or its own, plus their metadata (camera, time, weather, moon). A ranch can connect several accounts; a camera on two of them is downloaded once. HD copies someone asked Reveal for come too. Reveal times an HD copy by when it came through rather than when it was taken, so it replaces its regular copy (same file number, same picture), or, with no regular copy on hand, is timed from the date and time printed on the photo (`deercam/stamp.py`).

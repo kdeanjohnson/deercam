@@ -1358,6 +1358,19 @@
   /* the loader gif is drawn on near-black: inverted (hue kept) it sits on white the same way */
   :root[data-theme=light] .loader img { filter:invert(1) hue-rotate(180deg) brightness(1.07); mix-blend-mode:darken; }
   :root[data-theme=light] .loader.page { background:#fff; }
+
+  .gallery-tools { display:flex; flex-wrap:wrap; gap:10px; align-items:end; padding:10px 0 16px; }
+  .gallery-tools label { display:flex; flex-direction:column; gap:5px; color:var(--ink2); font-size:12px; flex:1; min-width:130px; }
+  .gallery-tools select, .gallery-tools input, .gallery-tools button { min-height:44px; font-size:16px; }
+  .gallery-tools select, .gallery-tools input { width:100%; min-width:0; padding:8px; }
+  .gallery-tools .selected { background:var(--amber); color:#211b12; }
+  .gallery-heart { border:1px solid #ffffff60; background:#201b17db; color:white; border-radius:50%; width:44px; height:44px; font-size:25px; cursor:pointer; flex:none; }
+  .tlf-ph > .gallery-heart { position:absolute; right:8px; top:8px; z-index:1; }
+  .gallery-heart[aria-pressed="true"] { color:#ffc283; }
+  .gallery-heart:focus-visible, .tlf-ph:focus-visible { outline:3px solid var(--amber); outline-offset:3px; }
+  #lightbox .lb-cap { max-width:calc(100% - 110px); flex-wrap:wrap; }
+  .gallery-note { font-size:12px; color:var(--ink2); margin:0 0 10px; }
+  @media(max-width:760px) { .gallery-tools { gap:8px; } .gallery-tools label { min-width:calc(50% - 8px); } }
 </style>
 </head>
 <body>
@@ -2880,7 +2893,7 @@ async function showTimeline() {
   if (view !== 'timeline') return;
   clearInterval(TL.viewPlay);
   Object.assign(TL, { data, days: 30, playing: false, sel: null, sideSrc: undefined, viewPlay: null, follow: '', followAt: [], light: localStorage.getItem('mapStyle') === 'light', speed: 3600, dirty: true, raf: 0, lastFrame: 0, cloudX: 0, cloudY: 0,
-                      feed: { cam: null, what: 'all', n: 0 }, show: 'all', shown: data.animals, health: null,
+                      feed: galleryState(), show: 'all', shown: data.animals, health: null,
                       hide: new Set(),
                       size: [0, 1, 2].includes(Number(localStorage.getItem('tlSize') ?? 'x')) ? Number(localStorage.getItem('tlSize')) : 1 });
   $('#main').innerHTML = `<div id="tl">
@@ -2946,7 +2959,7 @@ async function showTimeline() {
 // and by what's in the photo; tap a photo for full size, or the pin to see that moment on the map.
 const TLF_PAGE = 60;
 const TLF_PIN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/></svg>';
-function tlFeedList() {
+function tlDemoFeedList() {
   const { cam, what } = TL.feed, by = TL.data.byPhoto;
   const wild = what.startsWith('w:') && what.slice(2);
   return TL.data.photos.filter(p => p[1] != null && (cam == null || p[1] === cam) && (what === 'all'
@@ -2954,7 +2967,7 @@ function tlFeedList() {
       : (by[p[2]] || []).some(a => wild ? a.kind === 'other' && a.animal === wild : a.kind === 'buck')))).reverse()
     .map(p => ({ p, day: tlDate(p[0], { weekday: 'long', month: 'long', day: 'numeric' }), bucks: (by[p[2]] || []).some(a => a.kind === 'buck') }));
 }
-function tlFeed() {
+function tlDemoFeed() {
   const f = TL.feed, d = TL.data, by = d.byPhoto;
   const has = (p, k) => (by[p[2]] || []).some(a => !k || (k.startsWith('w:') ? a.kind === 'other' && a.animal === k.slice(2) : a.kind === k));
   const count = (ci, k) => d.photos.filter(p => p[1] != null && (ci == null || p[1] === ci) && (k === undefined || has(p, k))).length;
@@ -2963,7 +2976,7 @@ function tlFeed() {
   const whats = [['all', 'All photos', count(f.cam)], ['animals', 'With animals', count(f.cam, null)], ['bucks', 'Bucks', count(f.cam, 'buck')],
                  ...tlWildSeen().map(([w]) => [`w:${w}`, tlWild(w).plural, count(f.cam, `w:${w}`)]).filter(x => x[2])];
   const option = (v, label, n, cur) => `<option value="${esc(v)}"${v === cur ? ' selected' : ''}>${esc(label)} (${n.toLocaleString('en-US')})</option>`;
-  f.list = tlFeedList();
+  f.list = tlDemoFeedList();
   f.days = {};
   for (const x of f.list) { const k = f.days[x.day] ??= { n: 0, bucks: 0 }; k.n++; k.bucks += x.bucks; }
   f.n = 0;
@@ -2975,15 +2988,15 @@ function tlFeed() {
       <div class="tlf-sel"><select id="tlf-cam-sel">${option('', 'All cameras', count(null), f.cam == null ? '' : String(f.cam))}${d.cameras.map((c, i) => option(String(i), c.name || c.camera_id, count(i), f.cam == null ? '' : String(f.cam))).join('')}</select>
         <select id="tlf-what-sel">${whats.map(([k, label, n]) => option(k, label, n, f.what)).join('')}</select></div>
       <div id="tlf-days"></div><div class="tlf-end" id="tlf-end"></div></div>`;
-  $('#tlf-cam-sel').onchange = e => { f.cam = e.target.value === '' ? null : Number(e.target.value); tlFeed(); };
-  $('#tlf-what-sel').onchange = e => { f.what = e.target.value; tlFeed(); };
+  $('#tlf-cam-sel').onchange = e => { f.cam = e.target.value === '' ? null : Number(e.target.value); tlDemoFeed(); };
+  $('#tlf-what-sel').onchange = e => { f.what = e.target.value; tlDemoFeed(); };
   $('#tl-feed').scrollTop = 0;
   tlLayout();
-  tlFeedPage();
-  TL.feedMore = new IntersectionObserver(es => { if (es[0].isIntersecting) tlFeedPage(); }, { root: $('#tl-feed'), rootMargin: '900px' });
+  tlDemoFeedPage();
+  TL.feedMore = new IntersectionObserver(es => { if (es[0].isIntersecting) tlDemoFeedPage(); }, { root: $('#tl-feed'), rootMargin: '900px' });
   TL.feedMore.observe($('#tlf-end'));
 }
-function tlFeedPage() {
+function tlDemoFeedPage() {
   const f = TL.feed, days = $('#tlf-days');
   if (!days || f.n >= f.list.length && f.n) return;
   const by = TL.data.byPhoto, cams = TL.data.cameras, page = f.list.slice(f.n, f.n + TLF_PAGE);
@@ -3013,12 +3026,12 @@ function tlFeedPage() {
   $('#tlf-end').innerHTML = more ? '' : !f.list.length ? 'No photos match.'
     : `That's everything from ${tlDate(TL.data.start, { month: 'long', day: 'numeric' })} on.<button class="btn small" id="tlf-older">Show older photos</button>`;
 }
-function tlFeedClick(e) {
+function tlDemoFeedClick(e) {
   const chip = e.target.closest('.chip');
   if (chip) {
     if ('cam' in chip.dataset) TL.feed.cam = chip.dataset.cam === '' ? null : Number(chip.dataset.cam);
     else TL.feed.what = chip.dataset.what;
-    return tlFeed();
+    return tlDemoFeed();
   }
   if (e.target.closest('#tlf-older')) return tlOlder();
   const ph = e.target.closest('.tlf-ph');
@@ -3031,6 +3044,163 @@ function tlFeedClick(e) {
   }
   tlOpen(ph.dataset.src);
 }
+
+// Gallery state is scoped to both the signed-in person and the current ranch.
+const galleryCache = new Map();
+const galleryKey = () => `gallery:${me?.user?.id || 'demo'}:${ranchList.find(r => r.current)?.id || ''}`;
+function galleryState() {
+  if (DEMO) return { cam: null, what: 'all', n: 0 };
+  const key = galleryKey();
+  if (galleryCache.has(key)) return galleryCache.get(key);
+  let saved = {};
+  try { saved = JSON.parse(sessionStorage.getItem(key) || '{}'); } catch {}
+  const f = { cam: saved.cam || '', what: saved.what || 'all', favorites: !!saved.favorites,
+    through: saved.through || '', list: [], next: null, loaded: false, loading: false, n: 0, top: 0, generation: 0 };
+  galleryCache.set(key, f);
+  return f;
+}
+function gallerySave() {
+  if (DEMO || !TL.feed) return;
+  const { cam, what, favorites, through } = TL.feed;
+  try { sessionStorage.setItem(galleryKey(), JSON.stringify({ cam, what, favorites, through })); } catch {}
+}
+const galleryWhen = local => new Date(local).toLocaleString(undefined, { year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+const galleryHeart = item => `<button class="gallery-heart" data-favorite="${esc(item.id)}" aria-pressed="${item.favorite}" aria-label="${item.favorite ? 'Remove from' : 'Add to'} favorites" title="${item.favorite ? 'Remove from' : 'Add to'} favorites">${item.favorite ? '♥' : '♡'}</button>`;
+async function tlFeed(reset = false, restoreTop = 0) {
+  if (DEMO) return tlDemoFeed();
+  const f = TL.feed, cameras = TL.data.cameras;
+  const restoreCount = restoreTop ? f.list.length : 0;
+  if (reset) {
+    f.generation++; f.loading = false; f.loaded = false; f.list = []; f.next = null; f.top = restoreTop;
+  }
+  const generation = f.generation;
+  TL.feedMore?.disconnect();
+  const options = [['all', 'All photos'], ['animals', 'With animals'], ['buck', 'Bucks'], ['doe', 'Does'], ['fawn', 'Fawns'],
+    ...(TL.data.wildlife || []).map(w => ['w:' + w.key, w.plural])];
+  const option = (value, label, selected) => `<option value="${esc(value)}"${value === selected ? ' selected' : ''}>${esc(label)}</option>`;
+  $('#tl-feed').innerHTML = `<aside class="tlf-side" id="tlf-bar"><div class="tlf-h">Photo archive</div><p class="gallery-note">Every saved season.<br>Favorites are yours and follow your login.</p></aside>
+    <div class="tlf-main"><div class="gallery-tools">
+    <label>Camera<select id="gallery-camera">${option('', 'All cameras', f.cam)}${cameras.map(c => option(c.camera_id, c.name || c.camera_id, f.cam)).join('')}</select></label>
+    <label>Show<select id="gallery-animal">${options.map(([k, name]) => option(k, name, f.what)).join('')}</select></label>
+    <label>On or before<input id="gallery-date" type="date" value="${esc(f.through)}"></label>
+    <button class="btn${f.favorites ? ' selected' : ''}" id="gallery-favorites" aria-pressed="${f.favorites}">♡ Favorites</button>
+    <button class="btn" id="gallery-reset">Reset</button></div>
+    <p class="gallery-note">${f.through ? 'Through ' + esc(f.through) : 'All time'} · Newest first${f.favorites ? ' · Your favorites' : ''}</p>
+    <div id="tlf-days"></div><div class="tlf-end" id="tlf-end" role="status" aria-live="polite"></div></div>`;
+  const change = (key, value) => { f[key] = value; gallerySave(); tlFeed(true); };
+  $('#gallery-camera').onchange = e => change('cam', e.target.value);
+  $('#gallery-animal').onchange = e => change('what', e.target.value);
+  $('#gallery-date').onchange = e => change('through', e.target.value);
+  $('#gallery-favorites').onclick = () => change('favorites', !f.favorites);
+  $('#gallery-reset').onclick = () => { Object.assign(f, { cam: '', what: 'all', through: '', favorites: false }); gallerySave(); tlFeed(true); };
+  $('#tl-feed').onkeydown = e => {
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.tlf-ph')) { e.preventDefault(); tlOpen(e.target.dataset.src); }
+  };
+  galleryRender(f.list);
+  $('#tl-feed').scrollTop = f.top || 0;
+  $('#tl-feed').onscroll = () => { f.top = $('#tl-feed').scrollTop; };
+  if (!f.loaded) await tlFeedPage();
+  else galleryEnd();
+  if (TL.feed !== f || generation !== f.generation || !$('#tlf-end') || view !== 'timeline') return;
+  while (f.list.length < restoreCount && f.next && !f.error && generation === f.generation) await tlFeedPage();
+  if (generation !== f.generation || TL.feed !== f || view !== 'timeline') return;
+  if (restoreTop) $('#tl-feed').scrollTop = restoreTop;
+  TL.feedMore?.disconnect();
+  TL.feedMore = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting) && f.next && !f.error) tlFeedPage(); },
+    { root: $('#tl-feed'), rootMargin: '600px' });
+  TL.feedMore.observe($('#tlf-end'));
+  tlLayout();
+}
+function galleryRender(items) {
+  const days = $('#tlf-days');
+  if (!days) return;
+  for (const item of items) {
+    item.p = [item.t, TL.data.cameras.findIndex(c => c.camera_id === item.camera_id), item.src];
+    const day = item.local.slice(0, 10);
+    let section = days.lastElementChild;
+    if (!section || section.dataset.day !== day) {
+      days.insertAdjacentHTML('beforeend', `<section data-day="${esc(day)}"><div class="tlf-day"><b>${esc(new Date(day + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }))}</b></div><div class="tlf-grid"></div></section>`);
+      section = days.lastElementChild;
+    }
+    const labels = [...new Set(item.animals.map(a => a.label))];
+    section.querySelector('.tlf-grid').insertAdjacentHTML('beforeend', `<figure class="tlf-ph" tabindex="0" aria-label="${esc(item.camera_name + ', ' + galleryWhen(item.local) + ', ' + labels.join(', '))}" data-src="${esc(item.src)}" data-t="${item.t}" data-cam="${item.p[1]}" style="--c:var(--amber)">
+      <img loading="lazy" decoding="async" alt="${esc(labels.join(', ') || 'Trail camera photo')}" src="${esc(item.src)}">
+      <figcaption><span class="tl-tname"><i></i>${esc(item.camera_name)}</span><span class="tl-age">${esc(item.local.slice(11, 16))}</span></figcaption>
+      <div class="tlf-what">${labels.map(label => `<span class="tlm-chip">${esc(label)}</span>`).join('')}</div>
+      ${galleryHeart(item)}<button class="tlf-go" title="See this moment on the map">${TLF_PIN}</button></figure>`);
+  }
+  TL.feed.n = TL.feed.list.length;
+}
+function galleryEnd() {
+  const f = TL.feed, end = $('#tlf-end');
+  if (!end) return;
+  end.innerHTML = f.loading ? 'Loading photos…' : f.error ? '<button class="btn" id="gallery-more">Couldn’t load photos. Try again</button>'
+    : f.next ? '<button class="btn" id="gallery-more">Show more photos</button>'
+    : f.list.length ? 'You’ve reached the end of these saved photos.'
+    : f.favorites ? 'No favorites match. Try Reset, then tap a heart to save a photo.' : 'No saved photos match. Try another animal, camera, or date.';
+}
+async function tlFeedPage() {
+  if (DEMO) return tlDemoFeedPage();
+  const f = TL.feed, generation = f.generation;
+  if (f.loading) return f.pending;
+  if (f.loaded && !f.next) return;
+  f.loading = true; f.error = false; galleryEnd();
+  const params = new URLSearchParams({ camera: f.cam, animal: f.what, favorites: String(f.favorites) });
+  if (f.through) params.set('through', f.through);
+  if (f.next) params.set('cursor', JSON.stringify(f.next));
+  f.pending = (async () => {
+    try {
+      const result = await api('/api/gallery?' + params);
+      if (generation !== f.generation) return;
+      const added = result.photos.map(item => ({ ...item, p: [item.t, TL.data.cameras.findIndex(c => c.camera_id === item.camera_id), item.src] }));
+      f.list.push(...added); f.next = result.next; f.loaded = true;
+      if (TL.feed === f && view === 'timeline') galleryRender(added);
+    } catch { if (generation === f.generation) f.error = true; }
+    finally {
+      if (generation === f.generation) {
+        f.loading = false;
+        if (TL.feed === f && view === 'timeline') galleryEnd();
+      }
+    }
+  })();
+  return f.pending;
+}
+async function galleryFavorite(id, button) {
+  const f = TL.feed, item = f.list.find(x => x.id === id);
+  if (!item || item.saving) return;
+  item.saving = true; button.disabled = true;
+  try {
+    const result = await api('/api/gallery/favorite', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ photo_id: id, favorite: !item.favorite }) });
+    item.favorite = result.favorite;
+    $$('[data-favorite]').filter(b => b.dataset.favorite === id).forEach(b => { b.outerHTML = galleryHeart(item); });
+    // Keep an open photo in place; removing a favorite updates the grid when it closes.
+    if (f.favorites && !item.favorite) f.refreshOnClose = true;
+    if (f.refreshOnClose && TL.lb == null) { f.refreshOnClose = false; tlFeed(true); }
+  } catch { toast('Couldn’t save your favorite. Please try again.'); }
+  finally { item.saving = false; button.disabled = false; }
+}
+async function tlFeedClick(e) {
+  if (DEMO) return tlDemoFeedClick(e);
+  const heart = e.target.closest('[data-favorite]');
+  if (heart) return galleryFavorite(heart.dataset.favorite, heart);
+  if (e.target.closest('#gallery-more')) return tlFeedPage();
+  const photo = e.target.closest('.tlf-ph');
+  if (!photo) return;
+  if (e.target.closest('.tlf-go')) {
+    const t = Number(photo.dataset.t), cam = Number(photo.dataset.cam);
+    if (t < TL.data.start) {
+      const days = Math.ceil((TL.data.end - t) / DAY) + 1;
+      try { TL.data = tlPrep(await api(`/api/timeline?days=${days}`)); TL.days = days; tlPanel(); tlShow(TL.show); }
+      catch { toast('Couldn’t load this moment on the map. Please try again.'); return; }
+    }
+    tlSetMode('map'); tlSeek(t); tlSelect(cam); return;
+  }
+  tlOpen(photo.dataset.src);
+}
+$('#lightbox .lb-cap').addEventListener('click', e => {
+  const heart = e.target.closest('[data-favorite]');
+  if (heart) { e.stopPropagation(); galleryFavorite(heart.dataset.favorite, heart); }
+});
 // Load a longer stretch of photos (the map's slider gets it too), keeping the feed where it was.
 async function tlOlder() {
   const btn = $('#tlf-older');
@@ -3049,15 +3219,14 @@ async function tlReload() {
   if (view === 'timeline' && TL.data) tlSwap(data, TL.days);
 }
 function tlSwap(data, days) {
-  const top = $('#tl-feed').scrollTop, shown = TL.feed.n;
+  const top = $('#tl-feed').scrollTop;
   Object.assign(TL, { data, days, dirty: true, pathKey: null });
   tlPanel();
   tlShow(TL.show);
   tlHealth();
   tlSizeCanvas();
-  tlFeed();
-  while (TL.feed.n < shown && TL.feed.n < TL.feed.list.length) tlFeedPage();
-  $('#tl-feed').scrollTop = top;
+  if (DEMO) { tlFeed(); $('#tl-feed').scrollTop = top; }
+  else tlFeed(true, top);
 }
 
 // A camera's photo full size, with "Who is this?" for an unnamed deer in it. From the Gallery, the
@@ -3069,15 +3238,15 @@ function tlOpen(src) {
   TL.lb = i >= 0 ? i : null;
   $('#lightbox').classList.toggle('steps', TL.lb != null);
   if (TL.lb != null) {
-    const p = list[i].p, c = TL.data.cameras[p[1]], clock = tlClock(p[0]);
+    const item = list[i], p = item.p, c = TL.data.cameras[p[1]] || { name: item.camera_name, color: 'var(--amber)' }, clock = tlClock(p[0]);
     $('#lightbox .lb-cap').style.setProperty('--c', c.color);
-    $('#lightbox .lb-cap').innerHTML = `<i></i>${esc(c.name || c.camera_id)} · ${esc(tlDate(p[0], { weekday: 'short', month: 'short', day: 'numeric' }))}, ${clock.hm} ${clock.ap}<span>${i + 1} of ${list.length.toLocaleString('en-US')}</span>`;
+    $('#lightbox .lb-cap').innerHTML = `<i></i>${esc(c.name || c.camera_id)} · ${item.local ? esc(galleryWhen(item.local)) : esc(tlDate(p[0], { weekday: 'short', month: 'short', day: 'numeric' })) + ', ' + clock.hm + ' ' + clock.ap}<span>${i + 1} of ${list.length.toLocaleString('en-US')}${TL.feed.next ? '+' : ''}</span>${item.id && !DEMO ? galleryHeart(item) : ''}`;
     $('#lightbox .lb-pn.prev').disabled = i === 0;
-    $('#lightbox .lb-pn.next').disabled = i === list.length - 1;
+    $('#lightbox .lb-pn.next').disabled = i === list.length - 1 && !TL.feed.next;
     for (const j of [i - 1, i + 1, i + 2]) if (list[j]) new Image().src = list[j].p[2];  // the next ones ready to show
   }
   // The deer most likely to be a buck that has no name yet (the AI may not have been able to tell)
-  const deer = (TL.data.byPhoto[src] || []).filter(a => !a.buck && a.kind !== 'other')
+  const deer = (list[i]?.animals || TL.data.byPhoto[src] || []).filter(a => !a.buck && a.kind !== 'other')
     .sort((a, b) => TL_KINDS[b.kind].rank - TL_KINDS[a.kind].rank)[0];
   const tag = $('#lightbox .lb-tag');
   tag.style.display = deer && !document.body.classList.contains('role-viewer') ? '' : 'none';
@@ -3086,17 +3255,19 @@ function tlOpen(src) {
   $('#lightbox img').src = src; $('#lightbox').style.display = 'flex';
 }
 
-function lbStep(by) {
+async function lbStep(by) {
+  if (!DEMO && by > 0 && TL.lb === TL.feed.list.length - 1 && TL.feed.next) await tlFeedPage();
   const list = TL.feed?.list || [], j = (TL.lb ?? -1) + by;
   if (TL.lb == null || !list[j]) return;
   tlOpen(list[j].p[2]);
   // keep the grid behind in step, so closing lands on the same photo
-  while (TL.feed.n <= j && TL.feed.n < list.length) tlFeedPage();
+  if (DEMO) while (TL.feed.n <= j && TL.feed.n < list.length) tlDemoFeedPage();
   $(`#tlf-days .tlf-ph[data-src="${CSS.escape(list[j].p[2])}"]`)?.scrollIntoView({ block: 'nearest' });
 }
 function lbClose() {
   $('#lightbox').style.display = 'none'; $('#lightbox .lb-tag').style.display = 'none';
   $('#lightbox').classList.remove('steps'); TL.lb = null;
+  if (TL.feed?.refreshOnClose) { TL.feed.refreshOnClose = false; tlFeed(true); }
 }
 
 function tlSetMode(mode) {
@@ -3119,6 +3290,7 @@ function tlDestroy() {
   TL.topSize?.disconnect();
   TL.jobSize?.disconnect();
   TL.feedMore?.disconnect();
+  if (TL.feed && $('#tl-feed') && TL.mode === 'cams') { TL.feed.top = $('#tl-feed').scrollTop; gallerySave(); }
   Object.assign(TL, { map: null, frame: null, pins: null, amb: null, sel: null, sideSrc: null, pathKey: null, pathLayer: null, legs: [], follow: '', feedMore: null });
   if (TL.onResize) removeEventListener('resize', TL.onResize);
   if (TL.onKey) removeEventListener('keydown', TL.onKey);

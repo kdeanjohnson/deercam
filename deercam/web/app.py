@@ -13,13 +13,13 @@ from datetime import date, datetime, timedelta, timezone
 from typing import Literal
 
 import numpy as np
-from fastapi import Depends, FastAPI, HTTPException, Request, Response
+from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from PIL import Image
 from pydantic import BaseModel
 
-from .. import accounts, connections, db, gallery, heads, patterns, pipeline, place, ranches, usage, wildlife
+from .. import accounts, connections, db, gallery, heads, labels, patterns, pipeline, place, ranches, usage, wildlife
 from ..analyze import local_time
 from ..config import PUBLIC_URL, settings
 from ..identify import (QUERY_COLS, Galleries, add_notes, after_naming, embed_bucks, identify, merge_bucks, propagate_bursts,
@@ -727,8 +727,19 @@ def stats(season: str | None = None):
 # ---------------------------------------------------------------- bucks
 
 
-def _thumb(conn, buck_id: int, season: int | None) -> str | None:
-    r = _best_detection(conn, buck_id, season)
+def _cover(conn, buck_id: int):
+    """The photo someone picked as his profile picture, as long as it's still one of his."""
+    return conn.execute("""SELECT d.id, d.crop_path, d.analysis_json, p.path AS photo_path, season(p.taken_utc) AS season
+                           FROM bucks b JOIN detections d ON d.id=b.cover_id AND d.buck_id=b.id JOIN photos p USING(photo_id)
+                           WHERE b.id=? AND d.match_status IN ('confirmed','auto')""", (buck_id,)).fetchone()
+
+
+def _thumb(conn, buck_id: int, season: int | None, only_season: bool = False) -> str | None:
+    """His picture: the picked one, else his best that season. only_season: the picked one just for its own season
+    (his racks side by side)."""
+    r = _cover(conn, buck_id)
+    if r is None or (only_season and r["season"] != season):
+        r = _best_detection(conn, buck_id, season)
     return f"/media/{r['crop_path']}" if r else None
 
 
@@ -811,9 +822,11 @@ def buck_detail(buck_id: int):
         sightings = [_row(r) for r in rows]
         seen = sorted({d["season"] for d in sightings} | set(notes), reverse=True)
         seasons = [{"season": s, "label": f"{s}-{str(s + 1)[2:]}", "notes": notes.get(s), "age": _age(bs.get(s)), "score": _score(bs.get(s)),
-                    "sightings": sum(d["season"] == s for d in sightings), "thumb": _thumb(conn, buck_id, s)}
+                    "sightings": sum(d["season"] == s for d in sightings), "thumb": _thumb(conn, buck_id, s, only_season=True)}
                    for s in seen]
         info = {k: b[k] for k in ("id", "name", "notes", "generic", "status", "status_date", "status_note", "tag")}
+        cover = _cover(conn, buck_id)
+        info["cover_id"] = cover["id"] if cover else None
     return {"buck": info | {"seasons": seasons}, "sightings": sightings}
 
 
@@ -1054,6 +1067,56 @@ def group_not_a_buck(buck_id: int, body: NotABuck):
         return {"ok": True, "relabeled": n}
 
 
+@app.get("/api/labels")
+@needs("viewer")
+def recent_labels(days: int = Query(7, ge=1, le=60), kind: Literal["all", "buck", "doe", "fawn", "unclear", "other"] = "all"):
+    """What the AI called the animals in recent photos and nobody has checked, newest first (labels.py)."""
+    with db.session() as conn:
+        return {"counts": labels.counts(conn, days), "wildlife": wildlife.listing(), "items": [
+            {"id": r["id"], "kind": r["kind"], "label": labels.text(r), "crop": f"/media/{r['crop_path']}", "photo": f"/media/{r['path']}",
+             "camera": r["camera"], "when": local_time(r["meta_json"]), "taken_utc": r["taken_utc"],
+             "named": bool(r["buck"] and not r["generic"]), "confidence": r["match_confidence"]}
+            for r in labels.page(conn, days, kind)]}
+
+
+@app.post("/api/labels/right")
+@needs("member")
+def labels_right(body: Picked, request: Request):
+    """These labels are right. A photo matched to a named buck is confirmed as him, as on his page."""
+    if not body.ids:
+        return {"checked": 0, "searching": False}
+    by, his = _reviewer(request), {}
+    with db.session() as conn:
+        rows = labels.still_open(conn, body.ids)
+        for r in rows:
+            if r["kind"] == "buck" and r["buck_id"] and not r["generic"]:
+                his.setdefault(r["buck_id"], []).append(r["id"])
+        named = {i for ids in his.values() for i in ids}
+        _mark_reviewed(conn, [r["id"] for r in rows if r["id"] not in named], by)
+    searching = [_assign(ids, Assign(buck_id=b), by)["searching"] for b, ids in his.items()]
+    return {"checked": len(rows), "searching": any(searching)}
+
+
+class LabelFix(Picked):
+    label: str  # labels.FIXES or a key of wildlife.KINDS
+
+
+@app.post("/api/labels/fix")
+@needs("member")
+def labels_fix(body: LabelFix, request: Request):
+    """These labels are wrong: what the animals really are."""
+    with db.session() as conn:
+        try:
+            labels.fix(conn, body.ids, body.label)
+        except ValueError as e:
+            raise HTTPException(400, str(e))
+        _mark_reviewed(conn, body.ids, _reviewer(request))
+        _drop_empty_groups(conn)
+    if body.label == "buck":
+        jobs.submit("learning new buck photos", embed_bucks)
+    return {"ok": True}
+
+
 class AnimalLabel(BaseModel):
     animal: str  # a key of wildlife.KINDS, 'deer', or 'doe' / 'fawn' (a deer that isn't a buck)
 
@@ -1224,6 +1287,24 @@ def set_tag(buck_id: int, body: Tag):
     return {"ok": True}
 
 
+class Cover(BaseModel):
+    detection_id: int | None = None  # None: back to picking his best photo automatically
+
+
+@app.post("/api/bucks/{buck_id}/cover")
+@needs("member")
+def set_cover(buck_id: int, body: Cover):
+    """Which of his photos is his profile picture."""
+    with db.session() as conn:
+        if body.detection_id is not None and not conn.execute(
+                "SELECT 1 FROM detections WHERE id=? AND buck_id=? AND match_status IN ('confirmed','auto')",
+                (body.detection_id, buck_id)).fetchone():
+            raise HTTPException(404, "that isn't one of his photos")
+        if not conn.execute("UPDATE bucks SET cover_id=? WHERE id=?", (body.detection_id, buck_id)).rowcount:
+            raise HTTPException(404, "no such buck")
+    return {"ok": True}
+
+
 @app.get("/api/feed")
 @needs("viewer")
 def feed(season: str | None = None, only: Literal["all", "target", "daylight"] = "all",
@@ -1265,11 +1346,12 @@ def home(season: str | None = None):
             shown = b.get("last_season", s)
             vs = patterns.load_visits(conn, buck_id=b["id"], season=shown)
             best = _best_detection(conn, b["id"], shown)
+            face = _cover(conn, b["id"]) or best
             b |= {"last_visit": vs[0] if vs else None, "best": patterns.best_bet(vs),
                   # every visit's camera-local minute of the day, and when it was: his day on the card
                   "times": [[t.hour * 60 + t.minute, v["start"]] for v in vs if v["local"]
                             for t in [datetime.strptime(v["local"], "%b %d %Y %I:%M %p")]],
-                  "photo": f"/media/{best['photo_path']}" if best else None,
+                  "photo": f"/media/{face['photo_path']}" if face else None,
                   "rack": json.loads(best["analysis_json"] or "{}").get("rack") if best else None}
     recent = [v for v in feed(season=season, limit=400) if v["buck_id"] is not None and not v["generic"]]
     with db.session() as conn:
@@ -1730,7 +1812,8 @@ def review_stats(request: Request, tz: int = -300, season: str | None = None):
         today, mine = conn.execute("SELECT COUNT(*), COALESCE(SUM(reviewed_by=?), 0) FROM detections WHERE reviewed_at>=?",
                                    (me, since)).fetchone()
         total = conn.execute("SELECT COUNT(*) FROM detections WHERE match_status IN ('confirmed', 'rejected') OR reviewed_at IS NOT NULL").fetchone()[0]
-    return {"waiting": waiting, "today": today, "mine_today": mine, "total": total}
+        unchecked = labels.counts(conn, 7)["all"]
+    return {"waiting": waiting, "today": today, "mine_today": mine, "total": total, "labels": unchecked}
 
 
 @app.post("/api/identify")

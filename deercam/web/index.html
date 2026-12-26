@@ -278,7 +278,7 @@
   /* ---- buck page */
   .bp-hero { position:relative; background:#111; }
   .bp-hero img { width:100%; height:min(46vh, 420px); object-fit:cover; cursor:zoom-in; }
-  .back { position:absolute; top:12px; left:12px; border:0; background:rgba(255,255,255,.94); border-radius:20px; padding:6px 14px; font-weight:600; font-size:14px; }
+  .back { position:absolute; top:12px; left:12px; border:0; min-height:36px; background:rgba(255,255,255,.94); color:#15171a; border-radius:20px; padding:6px 14px; font-weight:600; font-size:14px; }
   .sheet { position:relative; margin-top:-26px; background:var(--bg); border-radius:24px 24px 0 0; padding:10px 16px 0; }
   .grab { width:40px; height:5px; background:var(--line); border-radius:3px; margin:0 auto 10px; }
   .sheet h2 { margin:0; font-size:28px; letter-spacing:-.02em; }
@@ -1359,6 +1359,38 @@
   :root[data-theme=light] .loader img { filter:invert(1) hue-rotate(180deg) brightness(1.07); mix-blend-mode:darken; }
   :root[data-theme=light] .loader.page { background:#fff; }
 
+  /* ---- a buck's profile picture: the button on it, and the window to pick another of his photos */
+  .hero-pick { position:absolute; top:12px; right:12px; min-height:36px; border:0; border-radius:20px; padding:6px 14px; font-size:14px; font-weight:600; background:rgba(15,19,18,.72); color:#fff; backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); }
+  .pd.cp { display:flex; flex-direction:column; padding-bottom:0; background:var(--card); }
+  .cp h2 { margin:0 44px 2px 0; font-size:20px; letter-spacing:-.01em; } .cp .meta { margin-bottom:12px; }
+  .cp-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(104px, 1fr)); gap:6px; overflow-y:auto; overscroll-behavior:contain; padding:3px 3px 18px; margin:0 -3px; }
+  .cp-grid .rgt { padding:0; border:0; width:100%; } .cp-grid .rgt.sel .tick { display:flex; } .cp-grid .tick { display:none; }
+  .cp .btn { flex:none; align-self:flex-start; margin-bottom:12px; }
+
+  /* ---- Review's two halves, and checking the AI's recent labels */
+  .rev-tabs { display:flex; gap:3px; padding:3px; margin:0 auto 14px; max-width:420px; border-radius:22px; background:var(--soft); }
+  .rev-tabs button { flex:1; min-height:40px; border:0; border-radius:20px; background:none; color:var(--ink2); font-size:14px; font-weight:600; }
+  .rev-tabs button.on { background:var(--ink); color:var(--on-ink); } .rev-tabs em { font-style:normal; font-weight:500; opacity:.75; margin-left:5px; }
+  .ck { max-width:1280px; margin:0 auto; padding:12px 16px 190px; }
+  .ck-top { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:10px; font-size:14px; color:var(--ink2); }
+  .ck-top select { flex:none; font-size:16px; min-height:44px; padding:6px 10px; color:var(--ink); }
+  .ck .chips { padding:0 0 12px; } .ck .chip { min-height:40px; padding:7px 15px; font-size:14px; } .ck .chip em { font-style:normal; font-weight:500; opacity:.7; margin-left:5px; }
+  .ck-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(165px, 1fr)); gap:8px; }
+  .ck-grid .rgt .cap { padding:26px 10px 8px; line-height:1.35; } .ck-grid .cap b { display:block; font-size:15px; } .ck-grid .cap.fixed b { color:#8fdcae; }
+  .ck-grid .rgt .open { top:0; right:0; width:44px; height:44px; background:none; font-size:19px; text-shadow:0 1px 3px #000; }
+  .ck-grid .rgt:focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+  .ck-bar { position:fixed; z-index:25; left:50%; transform:translateX(-50%); width:min(560px, calc(100% - 20px)); bottom:20px; padding:10px; border-radius:24px; background:var(--card); box-shadow:var(--shadow), 0 0 0 1px var(--line); }
+  .ck-bar > button { width:100%; min-height:48px; border:0; border-radius:16px; background:var(--accent); color:#fff; font-size:15.5px; font-weight:700; } .ck-bar button:disabled { opacity:.5; }
+  body:has(.ck-bar) .toast { bottom:calc(180px + env(safe-area-inset-bottom)); }
+  .ck-q { display:flex; align-items:center; justify-content:space-between; padding:0 4px 4px 8px; font-size:14px; font-weight:600; } .ck-q button { border:0; background:none; min-height:36px; padding:0 8px; font-size:13px; color:var(--ink2); }
+  .ck-as { display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); gap:5px; }
+  .ck-as > * { position:relative; display:grid; place-items:center; min-height:48px; border:0; border-radius:14px; background:var(--soft2); color:var(--ink); font-size:14px; font-weight:650; padding:0 2px; cursor:pointer; }
+  .ck-as select { position:absolute; inset:0; width:100%; height:100%; opacity:0; font-size:16px; cursor:pointer; }
+  @media (max-width: 760px) {
+    .ck { padding:6px 10px 180px; } .ck-grid { grid-template-columns:1fr 1fr; gap:6px; }
+    .ck-bar { bottom:calc(84px + env(safe-area-inset-bottom)); }
+  }
+
   /* ---- Gallery: one row of filters that stays put, then the photos a day at a time */
   #tl.mode-cams .tl-feed.gallery { display:block; padding-top:0; }
   .g-bar { position:sticky; top:0; z-index:3; background:var(--bg); padding:8px 0 6px; }
@@ -2050,6 +2082,33 @@ function buckCard(b) {
   </button>`;
 }
 
+// Pick which of his photos is his profile picture, clearest (biggest) first
+let buckPics = null;
+function pickCover() {
+  const { id, name, cover, shown, sightings } = buckPics;
+  const list = sightings.slice().sort((x, y) => (y.id === shown) - (x.id === shown) || y.size_pct - x.size_pct);
+  document.body.insertAdjacentHTML('beforeend', `<div class="pd-wrap"><div class="pd cp" role="dialog" aria-modal="true" aria-label="Pick a profile picture">
+    <button class="pd-x" aria-label="Close">×</button>
+    <h2>${esc(name)}’s profile picture</h2><div class="meta">Tap a photo to use it everywhere he shows up.</div>
+    ${cover ? '<button class="btn small" data-cover="">Go back to his best photo automatically</button>' : ''}
+    <div class="cp-grid">${list.map(d => `<button class="rgt${d.id === shown ? ' sel' : ''}" data-cover="${d.id}" aria-label="${esc(`${d.camera}, ${when(d.when)}`)}">
+      <img class="bg" src="${d.crop}" loading="lazy" alt=""><img src="${d.crop}" loading="lazy" alt=""><span class="tick">✓</span><span class="cap">${esc(when(d.when))}</span></button>`).join('')}</div></div></div>`);
+  const wrap = $('.pd-wrap'), onKey = e => { if (e.key === 'Escape') close(); };
+  const close = () => { wrap.remove(); removeEventListener('keydown', onKey); removeEventListener('hashchange', close); };
+  addEventListener('keydown', onKey); addEventListener('hashchange', close);
+  wrap.onclick = async e => {
+    if (e.target === wrap || e.target.closest('.pd-x')) return close();
+    const pick = e.target.closest('[data-cover]');
+    if (!pick) return;
+    $$('[data-cover]', wrap).forEach(b => b.disabled = true);
+    try { await post(`/api/bucks/${id}/cover`, { detection_id: Number(pick.dataset.cover) || null }); }
+    catch (err) { $$('[data-cover]', wrap).forEach(b => b.disabled = false); toast(esc(err.detail || 'Couldn’t save. Please try again.')); return; }
+    close();
+    if (view === 'buck' && Number(arg) === id) await showBuck(id);
+    toast('Profile picture updated');
+  };
+}
+
 async function showBuck(id) {
   const [{ buck: b, sightings }, list, everyone] = await Promise.all([api(`/api/bucks/${id}`), api(`/api/bucks?season=${season()}`),
                                                                     api('/api/bucks?season=all')]);
@@ -2063,9 +2122,11 @@ async function showBuck(id) {
       <div class="meta" id="merge-out"></div></div>` : '';
   const past = bucks.filter(x => x.absent && x.id !== id);
   const hero = sightings.length ? sightings.slice().sort((x, y) => (y.match_status === 'confirmed') - (x.match_status === 'confirmed') || y.size_pct - x.size_pct)[0] : null;
+  const face = sightings.find(d => d.id === b.cover_id) || hero;  // the picked profile picture, else his best photo
+  buckPics = { id, name: b.name, cover: b.cover_id, shown: face?.id, sightings };
   const curNotes = b.seasons.find(s => String(s.season) === season())?.notes || b.seasons[0]?.notes;
   $('#main').innerHTML = `<div class="buckpage" data-buck="${id}">
-    <div class="bp-hero">${hero ? zoomImg(hero.crop, hero.photo) : '<div style="height:200px"></div>'}<button class="back" data-back>‹ Bucks</button></div>
+    <div class="bp-hero">${face ? zoomImg(face.crop, face.photo) : '<div style="height:200px"></div>'}<button class="back" data-back>‹ Bucks</button>${sightings.length > 1 && can('member') ? '<button class="hero-pick" data-act="pick-cover">Change photo</button>' : ''}</div>
     <div class="sheet"><div class="grab"></div>
       <h2>${esc(b.name)}${star(b)}</h2>
       <div class="meta">${badges(b)} ${esc(curNotes || (hero ? rackLine(hero.rack) : ''))}</div>
@@ -5048,6 +5109,87 @@ function bindTrends() {
   });
 }
 
+// ------------------------------------------------------------------ checking the AI's recent labels
+// What it called the animals in the last days' photos, side by side so a wrong one stands out. Tap the wrong ones
+// and say what they are; one button says the rest are right. Either way they don't come back.
+const revTabs = (on, n) => DEMO ? '' : `<div class="rev-tabs">${[['swipe', 'Name bucks'], ['check', 'Check labels']].map(([v, l]) =>
+  `<button data-go="${v}" class="${on === v ? 'on' : ''}">${l}${v === 'check' && n ? `<em>${n.toLocaleString('en-US')}</em>` : ''}</button>`).join('')}</div>`;
+const CK_KINDS = [['all', 'All'], ['doe', 'Does'], ['unclear', 'Unclear'], ['buck', 'Bucks'], ['fawn', 'Fawns'], ['other', 'Other animals']];
+const CK_AS = [['buck', 'Buck'], ['doe', 'Doe'], ['fawn', 'Fawn'], ['unclear', 'Unclear']];
+const ck = { kind: 'all', days: 7, items: [], counts: {}, sel: new Set(), fixed: new Map(), busy: false, wildlife: [] };
+async function showCheck() {
+  const load = () => api(`/api/labels?days=${ck.days}&kind=${ck.kind}`);
+  let r = await load();
+  if (!r.items.length && ck.kind !== 'all') { ck.kind = 'all'; r = await load(); }  // that kind's done: on to the rest
+  if (view !== 'check') return;
+  Object.assign(ck, { items: r.items, counts: r.counts, wildlife: r.wildlife, busy: false });
+  ck.sel.clear(); ck.fixed.clear();
+  const n = ck.counts.all;
+  $('#main').innerHTML = `<div class="ck">${revTabs('check', n)}
+    <div class="ck-top"><span>${n ? 'Tap any that are wrong, then say what they are.' : ''}</span>
+      <select id="ck-days" aria-label="How far back">${[[3, 'Last 3 days'], [7, 'Last 7 days'], [14, 'Last 14 days']].map(([d, l]) => `<option value="${d}"${d === ck.days ? ' selected' : ''}>${l}</option>`).join('')}</select></div>
+    ${n ? `<div class="chips">${CK_KINDS.filter(([k]) => ck.counts[k]).map(([k, l]) => `<button class="chip${k === ck.kind ? ' sel' : ''}" data-ck-kind="${k}">${l}<em>${ck.counts[k].toLocaleString('en-US')}</em></button>`).join('')}</div>
+      <div class="ck-grid">${ck.items.map(d => `<div class="rgt" role="button" tabindex="0" aria-pressed="false" data-ck="${d.id}">
+        <img class="bg" src="${d.crop}" alt=""><img src="${d.crop}" alt=""><span class="tick">✓</span>
+        <button class="open" data-ck-open="${d.id}" title="See the whole photo" aria-label="See the whole photo">⤢</button>
+        <span class="cap"><b>${esc(d.label)}</b>${esc(when(d.when))} · ${esc(d.camera)}</span></div>`).join('')}</div><div class="ck-bar" id="ck-bar"></div>`
+    : `<div class="sw-empty"><b>All checked</b><span>Every label from the last ${ck.days} days has been looked at. New ones land here after the next check.</span></div>`}</div>`;
+  $('#ck-days').onchange = e => { ck.days = Number(e.target.value); showCheck(); };
+  $('.ck').onclick = ckClick;
+  $('.ck').onkeydown = e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.rgt')) { e.preventDefault(); ckPick(Number(e.target.dataset.ck)); } };
+  if (n) ckBar();
+}
+function ckBar() {
+  const n = ck.sel.size, rest = ck.items.filter(d => !ck.fixed.has(d.id)).length, more = ck.counts[ck.kind] > ck.items.length;
+  $('#ck-bar').innerHTML = n ? `<div class="ck-q"><span>${n === 1 ? 'What is it really?' : `What are these ${n} really?`}</span><button data-ck-clear>Cancel</button></div>
+      <div class="ck-as">${CK_AS.map(([k, l]) => `<button data-ck-as="${k}">${l}</button>`).join('')}<label>Other…<select aria-label="Another animal"><option value="">Another animal…</option>${ck.wildlife.map(w => `<option value="${w.key}">${esc(w.label)}</option>`).join('')}</select></label></div>`
+    : `<button data-ck-right>${!rest ? (more ? 'Next photos' : 'Done') : `✓ ${ck.fixed.size ? (rest === 1 ? 'The other one is right' : `The other ${rest} are right`) : rest === 1 ? 'This one is right' : `All ${rest} are right`}`}</button>`;
+  const other = $('#ck-bar select');
+  if (other) other.onchange = () => { if (other.value) ckFix(other.value, other.selectedOptions[0].text); };
+}
+function ckPick(id) {
+  if (ck.busy) return;
+  if (!ck.sel.delete(id)) ck.sel.add(id);
+  const el = $(`[data-ck="${id}"]`), on = ck.sel.has(id);
+  el.classList.toggle('sel', on); el.setAttribute('aria-pressed', on);
+  ckBar();
+}
+async function ckSave(run) {  // one save at a time; a failed one leaves everything as it was, to try again
+  if (ck.busy) return;
+  ck.busy = true; $$('#ck-bar button, #ck-bar select').forEach(b => b.disabled = true);
+  try { await run(); }
+  catch (err) { toast(esc(err.detail || 'Couldn’t save. Please try again.')); }
+  ck.busy = false;
+  if (view === 'check' && $('#ck-bar')) ckBar();
+}
+const ckFix = (label, text) => ckSave(async () => {
+  const ids = [...ck.sel];
+  await post('/api/labels/fix', { ids, label });
+  for (const id of ids) {
+    ck.fixed.set(id, label); ck.sel.delete(id);
+    const el = $(`[data-ck="${id}"]`);
+    if (!el) continue;
+    el.classList.remove('sel'); el.setAttribute('aria-pressed', 'false');
+    el.querySelector('.cap').classList.add('fixed'); el.querySelector('.cap b').textContent = `${text} ✓`;
+  }
+  if (label === 'buck') { toast('Fixed. Name him under “Name bucks”.'); refreshCounts(); watchJob(); }
+});
+const ckRight = () => ckSave(async () => {
+  const ids = ck.items.filter(d => !ck.fixed.has(d.id)).map(d => d.id);
+  if (ids.length) { const r = await post('/api/labels/right', { ids }); if (r.searching) watchJob(); }
+  await showCheck();
+  scrollTo(0, 0);
+});
+function ckClick(e) {
+  const open = e.target.closest('[data-ck-open]'), kind = e.target.closest('[data-ck-kind]'), as = e.target.closest('[data-ck-as]'), tile = e.target.closest('[data-ck]');
+  if (open) { $('#lightbox img').src = ck.items.find(d => d.id === Number(open.dataset.ckOpen)).photo; $('#lightbox').style.display = 'flex'; return; }
+  if (kind) { ck.kind = kind.dataset.ckKind; return showCheck(); }
+  if (as) return ckFix(as.dataset.ckAs, as.textContent);
+  if (e.target.closest('[data-ck-clear]')) { for (const id of [...ck.sel]) ckPick(id); return; }
+  if (e.target.closest('[data-ck-right]')) return ckRight();
+  if (tile) ckPick(Number(tile.dataset.ck));
+}
+
 // ------------------------------------------------------------------ review as flashcards (experimental)
 // One visit at a time (a buck's photos at one camera, close together; hit-list look-alikes first), big, beside a lineup of every named buck (same size, alphabetical, nothing marked as the
 // likely one, so the pick isn't nudged; flip through each buck's photos). Tap the buck, then It's him: the photo
@@ -5095,7 +5237,7 @@ function swStats() {
 }
 async function swRender() {
   const d = sw.items[0];
-  if (!d) { $('#main').innerHTML = `<div class="swr">${swStats()}${swDeck()}<div class="sw-empty"><b>All caught up</b><span>No buck photos waiting. New ones land here after the next check.</span><button class="btn" data-go="home">Back to Home</button></div></div>`; return; }
+  if (!d) { $('#main').innerHTML = `<div class="swr">${revTabs('swipe', sw.stats?.labels)}${swStats()}${swDeck()}<div class="sw-empty"><b>All caught up</b><span>No buck photos waiting. New ones land here after the next check.</span><button class="btn" data-go="home">Back to Home</button></div></div>`; return; }
   // the lineup: every named buck, same size, a fixed order (alphabetical) so nothing nudges the pick
   const bucks = sw.named.slice().sort((a, b) => a.name.localeCompare(b.name));
   const refs = await Promise.all(bucks.map(b => swCompare(d, b)));
@@ -5121,7 +5263,7 @@ async function swRender() {
   const all = g.length > 1 ? `<em class="sw-all">all ${g.length}</em>` : '';
   const yes = sw.naming ? `<button class="sw-yes" data-sw-yes><span>✓</span>Name him${all}</button>`
     : `<button class="sw-yes" data-sw-yes ${pick ? '' : 'disabled'}><span>✓</span>${pick ? `It’s ${esc(pick.name)}` : 'Pick a buck'}${pick ? all : ''}</button>`;
-  $('#main').innerHTML = `<div class="swr">${swStats()}
+  $('#main').innerHTML = `<div class="swr">${revTabs('swipe', sw.stats?.labels)}${swStats()}
     <div class="sw-main">
       <div class="sw-left">
         <div class="sw-card${g.length > 1 ? ' stack' : ''}" id="sw-card"><div class="sw-ph" style="--bg:url('${d.crop}')"><img src="${d.crop}" data-crop="${d.crop}" data-full="${d.photo}" alt="" draggable="false">
@@ -5751,14 +5893,14 @@ async function render() {
   const [v, a] = (location.hash.slice(1) || 'home').split('/');
   if (v === 'join' && a) return showJoin(a);
   if (!DEMO && !me?.user) return location.reload();  // e.g. back from a link page while signed out
-  view = ['home', 'feed', 'map', 'timeline', 'photos', 'intel', 'plan', 'bucks', 'buck', 'review', 'swipe', 'place', 'engine', 'settings'].includes(v) ? v : 'home';
+  view = ['home', 'feed', 'map', 'timeline', 'photos', 'intel', 'plan', 'bucks', 'buck', 'review', 'swipe', 'check', 'place', 'engine', 'settings'].includes(v) ? v : 'home';
   TL.wantMode = view === 'photos' ? 'cams' : 'map';
   if (view === 'photos' || view === 'map') view = 'timeline';  // the map and the photo list share the timeline's data
-  if ((view === 'review' || view === 'swipe') && !DEMO && !can('member')) view = 'home';
+  if ((view === 'review' || view === 'swipe' || view === 'check') && !can('member') && !(DEMO && view !== 'check')) view = 'home';
   arg = a ?? null;
-  const tab = view === 'timeline' ? (TL.wantMode === 'cams' ? 'photos' : 'map') : { feed: 'home', buck: 'bucks', review: 'swipe', plan: 'intel' }[view] || view;
+  const tab = view === 'timeline' ? (TL.wantMode === 'cams' ? 'photos' : 'map') : { feed: 'home', buck: 'bucks', review: 'swipe', check: 'swipe', plan: 'intel' }[view] || view;
   $$('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.go === tab));
-  $('#season').style.visibility = ['settings', 'timeline', 'engine', 'intel', 'plan'].includes(view) ? 'hidden' : '';
+  $('#season').style.visibility = ['settings', 'timeline', 'engine', 'intel', 'plan', 'check'].includes(view) ? 'hidden' : '';
   if (lmap && view !== 'place') { lmap.remove(); lmap = null; }
   if (view !== 'timeline') tlDestroy();
   document.body.classList.toggle('tl-on', view === 'timeline');
@@ -5766,7 +5908,7 @@ async function render() {
   const wait = setTimeout(() => { if (!$('.loader.page')) document.body.insertAdjacentHTML('beforeend', LOADER.replace('loader', 'loader page')); }, 150);
   try {
     if (view === 'buck') await showBuck(Number(arg));
-    else await ({ home: showHome, feed: showFeed, timeline: TL.data && $('#tl') ? tlAgain : showTimeline, engine: showEngine, intel: showIntel, plan: showPlan, bucks: showBucks, review: showReview, swipe: showSwipe, place: showMap, settings: () => showSettings() }[view])();
+    else await ({ home: showHome, feed: showFeed, timeline: TL.data && $('#tl') ? tlAgain : showTimeline, engine: showEngine, intel: showIntel, plan: showPlan, bucks: showBucks, review: showReview, swipe: showSwipe, check: showCheck, place: showMap, settings: () => showSettings() }[view])();
   } finally { clearTimeout(wait); $('.loader.page')?.remove(); }
   refreshCounts();
 }
@@ -5854,6 +5996,7 @@ document.addEventListener('click', async e => {
     watchJob();
     return go('buck', into);
   }
+  if (act === 'pick-cover') return pickCover();
   if (act === 'set-tag') {
     const tag = btn.classList.contains('sel') ? null : btn.dataset.tag;  // tap again to clear
     await post(`/api/bucks/${buckId}/tag`, { tag });
@@ -5975,7 +6118,7 @@ async function watchJob() {
   if (!worked) return;
   await loadSeasons();
   const typing = ['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName);
-  if (view === 'settings' || typing) return refreshCounts();
+  if (view === 'settings' || view === 'check' || typing) return refreshCounts();  // (a redraw would lose the photos picked in Check labels)
   if (rvModal && view !== 'review') { rvModalDirty = true; return refreshCounts(); }  // don't redraw the page under the window
   if (view === 'review' && rvMode === 'grid') { if (rvModal) { rvModalDirty = true; return refreshCounts(); } await showReviewGrid(); refreshCounts(); }
   else if (view === 'review') { const id = rv.items[rv.i]?.id; await loadReview(id); renderReview(); refreshCounts(); }

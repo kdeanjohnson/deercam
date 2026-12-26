@@ -84,6 +84,7 @@ MIGRATIONS = [
     ("bucks", "status_date", "TEXT"),
     ("bucks", "status_note", "TEXT"),
     ("bucks", "tag", "TEXT"),
+    ("bucks", "cover_id", "INTEGER"),  # the detection picked as his profile picture; only counts while it's still his
     ("cameras", "lat", "REAL"),
     ("cameras", "heading", "REAL"),  # which way the camera faces, degrees clockwise from north; null = unknown
     # where the hunter sits to watch this camera's spot (the trip planner checks the wind against it); null = not set
